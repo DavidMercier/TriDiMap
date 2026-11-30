@@ -23,6 +23,88 @@ can provide indentation and adhesion information; oscillatory measurements can
 also be used to estimate storage and loss moduli or other viscoelastic
 quantities.
 
+Force curves and adhesion
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A force-distance (or force-piezo displacement) curve records cantilever force
+as the probe approaches and retracts from the surface. The approach branch
+shows the repulsive contact response. On retraction, an attractive interaction
+can pull the tip below the zero-force baseline before it detaches. Adhesion
+force is commonly reported as the magnitude of this pull-off force relative
+to the baseline. This is not the same quantity as work of adhesion, which
+depends on the interaction energy over the separation path.
+
+.. figure:: ./_pictures/afm_force_curve.png
+   :alt: Schematic force curve showing approach, repulsive contact, retraction, and pull-off adhesion.
+   :scale: 75 %
+   :align: center
+
+   *Schematic force curve. The plotted shape and displacement direction are
+   illustrative; conventions and curve shape vary with instrument, sample,
+   probe and acquisition settings.*
+
+Adhesion can affect both the measured pull-off force and the contact mechanics
+used to fit the loading branch. Hertz assumes no adhesion; DMT and JKR include
+adhesive interactions under different contact conditions. Select the model
+based on the material, probe and loading conditions rather than treating the
+model choice as a software preference. Baseline choice and the pull-off
+algorithm also influence the reported adhesion value. See the
+`AZoNano force-curve AFM overview
+<https://www.azonano.com/article.aspx?ArticleID=4749>`_ for discussion of
+force-curve methods and calibration.
+
+Modulus and hardness
+~~~~~~~~~~~~~~~~~~~~
+
+Elastic modulus describes resistance to elastic deformation; hardness describes
+resistance to permanent indentation. They are related material properties but
+are not interchangeable. A contact model fitted to the elastic part of an AFM
+curve can estimate modulus, but that result alone does not provide hardness.
+
+An indentation hardness estimate is based on peak normal load divided by the
+projected contact area at that load:
+
+.. math::
+
+   H = \frac{F_{\mathrm{max}}}{A_{\mathrm{c}}}
+
+Here :math:`F_{\mathrm{max}}` is the maximum applied load and
+:math:`A_{\mathrm{c}}` is the contact area. For AFM, estimating that area
+requires a calibrated tip shape or area function and a reliable contact depth
+or indentation estimate. Indentation is inferred from relative tip-sample
+motion after accounting for cantilever deflection and the contact point; it
+is not simply the commanded piezo travel. The estimate is most meaningful
+when plastic deformation is significant and the contact-area assumptions are
+appropriate. On soft, mostly elastic or strongly adhesive samples, calling a
+force-curve fit result "hardness" without validating the deformation regime
+and contact area can be misleading. Keep the model, calibration and units with
+the exported values.
+
+PeakForce QNM
+~~~~~~~~~~~~~
+
+PeakForce QNM is a Bruker implementation built on PeakForce Tapping. During
+raster imaging, the Z piezo applies repeated low-force approach/retract cycles;
+the peak interaction force is controlled, and the force response at each
+location is analyzed during acquisition. Depending on the instrument and
+analysis settings, the resulting channels can include topography, deformation,
+adhesion, energy dissipation and a model-derived modulus such as DMT modulus.
+This provides force-curve-based mechanical contrast while scanning, rather
+than requiring a separate slow force-volume curve at every location. The
+`Bruker PeakForce QNM application note
+<https://www.bruker.com/en/products-and-solutions/microscopes/materials-afm/resource-library/an-128-quantitative-mechanical-property-mapping-at-the-nanoscale-with-peakforce-qnm.html>`_
+describes the force-curve channels and calibration approach.
+
+The reported DMT modulus is model-dependent, not a direct hardness
+measurement. Some systems can estimate hardness from deformation and contact
+area, but this requires suitable tip geometry and calibration, and is most
+defensible when plastic deformation dominates. Check the PeakForce QNM
+calibration and model assumptions for the particular probe, sample and
+instrument; manufacturer-calculated channels should not be assumed to be
+directly comparable across settings or instruments. TriDiMap does not perform
+PeakForce QNM force-curve analysis: export validated scalar maps from the AFM
+software first.
+
 For a spherical or paraboloidal probe, a Hertz-type elastic contact model is
 often used:
 
@@ -84,7 +166,7 @@ Use numeric ``NaN`` for a missing property. The importer requires at least one
 finite measurement in each property column. If an AFM export contains only a
 modulus, adhesion, storage modulus or another non-hardness channel, adapt the
 importer or analysis for that quantity; do not put it in the hardness column
-or invent a hardness value. The [examples page](examples.html) describes other
+or invent a hardness value. The `examples page <examples.html>`_ describes other
 supported data formats.
 
 Once compatible data are loaded, TriDiMap can help visualize spatial
@@ -113,7 +195,7 @@ these operations do not add independent measurements.
 One specific limit applies to dense ISOMAP-assisted clustering: TriDiMap
 limits this operation to 2,000 valid measurements. This is not a general
 limit on map import, plotting or other clustering methods. See the
-[KAMM and clustering guide](kamm.html) for details.
+`KAMM and clustering guide <kamm.html>`_ for details.
 
 Depth-resolved AFM measurements can be scientifically useful, but TriDiMap's
 existing tomography import expects indentation slice data. Converting AFM
@@ -138,3 +220,9 @@ References
   procedure (SNAP) for measuring soft and biological samples
   <https://doi.org/10.1038/s41598-017-05383-0>`_, *Scientific Reports* 7
   (2017), 5117.
+* `Improved Accuracy for Nanomechanical Measurements with Force-Curve-Based
+  AFM Techniques <https://www.azonano.com/article.aspx?ArticleID=4749>`_,
+  AZoNano, 15 March 2018.
+* Bruker, `Application Note #128: Quantitative Mechanical Property Mapping at
+  the Nanoscale with PeakForce QNM
+  <https://www.bruker.com/en/products-and-solutions/microscopes/materials-afm/resource-library/an-128-quantitative-mechanical-property-mapping-at-the-nanoscale-with-peakforce-qnm.html>`_.
