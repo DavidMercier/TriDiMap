@@ -77,6 +77,7 @@ Contents
    
    getting_started
    mapping
+   afm_mapping
    map_options
    tomography
    pdf_cdf
