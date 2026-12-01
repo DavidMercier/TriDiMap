@@ -12,6 +12,57 @@ within the tested material volume when using dynamic mode (i.e., continuous stif
 By stacking the maps or slices, it is possible to generate a 3D representation of the indentation experiment. An example of a 3D map is available in the literature [#Wu_2021]_. Such maps are sometimes described as 4D maps [#Coy_2016]_, with the first and second dimensions representing indentation position,
 the third dimension representing indentation depth, and the fourth dimension representing the mechanical-property value.
 
+Indentation depth versus AFM surface height
+-------------------------------------------
+
+The meaning of the vertical coordinate is different in a nanoindentation
+tomogram and an AFM topography map, even if both datasets can be described
+using coordinates and mechanical properties:
+
+* **Nanoindentation depth slices:** at each indentation position
+  :math:`(x, y)`, CSM can provide modulus :math:`E` and hardness :math:`H`
+  as functions of indentation depth :math:`h`. Selecting a common depth
+  produces a conceptual table :math:`(x, y, h = \mathrm{constant}, E, H)`.
+  Repeating this selection at several depths gives a stack of property maps.
+  Maps from separate tests at different depths can also be compared, although
+  they are not necessarily measurements along the same indentation curves.
+  The depth is displacement into the sample relative to the local contact
+  surface, not a measured surface height.
+* **AFM topography and property channels:** a raster scan gives a surface
+  height :math:`z(x, y)`, which generally varies between pixels. An AFM
+  nanomechanical mode such as PeakForce QNM can also provide co-located,
+  model-derived property channels, giving a conceptual table
+  :math:`(x, y, z(x, y), E, \ldots)`. The available channels depend on the
+  instrument and analysis. In particular, a modulus from a contact-model fit
+  is not automatically a hardness measurement; include :math:`H` only when
+  it has been independently and appropriately determined.
+
+These are descriptions of the data, not supported file formats. A stack of
+indentation slices is rendered at different depths, whereas AFM topography
+can be displayed as a height surface colored by a property, or as separate
+2D height and property maps. An indentation slice is a depth-dependent
+contact response, not a direct measurement of an isolated material point at
+that depth. Likewise, a single AFM topography map is not a stack of subsurface
+property slices.
+
+The co-located AFM channels can still be useful for other visualizations and
+clustering, for example to compare height, modulus and adhesion or to examine
+whether mechanical contrast follows topography. Account for units, scaling,
+measurement artefacts and the physical meaning of each feature before
+clustering; a cluster is not necessarily a material phase. Topography can
+also be analyzed for surface roughness with `Gwyddion
+<https://gwyddion.net/>`_, using appropriate leveling, filtering and units.
+Roughness is calculated from surface height, not indentation depth.
+
+See the `AFM-based nanomechanical mapping guide <afm_mapping.html>`_ for
+measurement limitations and TriDiMap's supported import formats. In
+particular, the existing tomography importer expects indentation slice data;
+AFM height and property channels are not directly interchangeable with that
+workflow.
+
+Rendering indentation tomograms
+-------------------------------
+
 Some options are available for the graphical rendering of the tomographic visualization.
 For example, it is possible to modify the "Z axis ratio" value, to increase or decrease the vertical over the horizontal scale ratio.
 The higher this ratio, the lower the vertical expansion. Another option is transparency. You can
