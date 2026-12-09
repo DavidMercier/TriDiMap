@@ -8,6 +8,17 @@ To get started with the TriDiMap toolbox, clone the repository, then run Matlab,
 
 You can start the launcher by typing "demo" at the Matlab command prompt.
 
+Related indentation toolboxes
+-----------------------------
+
+TriDiMap focuses on mapping and analyzing spatial distributions of
+mechanical properties. For questions about deriving modulus and hardness
+from indentation data, especially for thin films and multilayer systems, see
+the `NIMS toolbox <https://github.com/DavidMercier/NIMS>`_ and its
+`online documentation <https://nims.readthedocs.io/en/latest/>`_.
+For pop-in detection, load-displacement analysis and pop-in statistics, see
+the `PopIn toolbox <https://github.com/DavidMercier/PopIn>`_.
+
 Features
 --------
 
