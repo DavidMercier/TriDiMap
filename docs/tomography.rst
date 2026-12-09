@@ -3,6 +3,10 @@
 
 .. include:: includes.rst
 
+For an introduction to mechanical-property maps, including cross-sectional
+gradients and depth-resolved information, see
+:doc:`Mechanical property maps <mechanical_maps>`.
+
 3D / 4D map
 -------------
 

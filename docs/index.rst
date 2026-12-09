@@ -75,6 +75,7 @@ Contents
 .. toctree::
    :maxdepth: 3
    
+   mechanical_maps
    getting_started
    mapping
    afm_mapping

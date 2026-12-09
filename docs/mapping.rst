@@ -3,6 +3,9 @@
 
 .. include:: includes.rst
 
+For an introduction to mechanical-property maps and what they can reveal,
+see :doc:`Mechanical property maps <mechanical_maps>`.
+
 Indentation grid technique
 ---------------------------
 

@@ -7,6 +7,9 @@ measurements are acquired at locations across a surface, then interpreted to
 produce spatial maps of quantities such as modulus, indentation, adhesion or
 viscoelastic response.
 
+For a broader introduction to mechanical maps and their applications, see
+:doc:`Mechanical property maps <mechanical_maps>`.
+
 AFM is complementary to grid nanoindentation: its small probe contact can
 resolve finer surface features, while the result depends strongly on probe
 geometry, contact conditions and the model used to interpret the measurement.

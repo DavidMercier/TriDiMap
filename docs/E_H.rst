@@ -3,6 +3,9 @@
 
 .. include:: includes.rst
 
+For an overview of mechanical-property maps and their applications, see
+:doc:`Mechanical property maps <mechanical_maps>`.
+
 Another way to visualize the distribution of mechanical property results is to plot, for example,
 the elastic modulus (E) values against the hardness (H) values. Such a plot can reveal
 families of points and the definition of "sectors" or "bubbles",
