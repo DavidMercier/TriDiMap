@@ -112,6 +112,7 @@ Phase fractions and mechanical property values can be extracted from grid nanoin
 using innovative and quantitative statistical treatments of datasets,
 with image correlation based targeted indentation (ICBTI) analysis.
 The concept of the ICBTI is explained in different papers [#Mercier_2017]_, [#Mercier1_2018]_ and [#Mercier2_2018]_.
+Related machine-vision approaches can automate nanoindentation targeting by mapping image features to indentation coordinates [#Chawla_2026]_.
 
 The microstructural map thresholding is based on greyscale distribution of the micrograph,
 while for the mechanical property maps thresholding is based on the phase distribution.
@@ -169,3 +170,4 @@ References
 .. [#Mercier_2017] `Mercier D. et al., "Mechanical characterization by nanoindentation of an electroplated nickel matrix composite coating" (2017). <https://dx.doi.org/10.1051/mattech/2017014>`_
 .. [#Mercier1_2018] `Mercier D. et al., "Microstructural and mechanical characterization of electroplated nickel matrix composite coatings" (2018). <https://doi.org/10.1080/02670844.2018.1433270>`_
 .. [#Mercier2_2018] `Mercier D. et al., "Mechanical properties mapping of cast bimetallic work roll shell material by nanoindentation" (2018). <https://doi.org/10.13140/RG.2.2.35449.16482/1>`_
+.. [#Chawla_2026] `Chawla V., Penumadu D. and Kalinin S., "Automation of nanoindentation targeting control using machine vision" (2026). <https://doi.org/10.1063/5.0307893>`_
