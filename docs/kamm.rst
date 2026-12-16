@@ -77,6 +77,66 @@ For ML-assisted phase clustering:
    In **E-H clusters** or **ISOMAP embedding**, use the upper-panel envelope
    selector for convex hulls or fitted ellipses in the phase colors.
    Changing envelopes reuses the cached fit; the phase legend remains visible.
+   Use **Export 3D RVE** to extrude the clustered regular raster through a
+   chosen thickness as a single Z element layer. The ZIP contains one STL surface
+   per assigned cluster, plus ANSYS CDB, Abaqus/CalculiX ``.inp`` and Gmsh
+   2.2 ``.msh`` hexahedral meshes. Cluster IDs are preserved as ANSYS
+   material/component IDs, Abaqus element sets and Gmsh physical groups.
+   It also includes the voxel-label array, source cluster map, interpolation
+   mask and metadata.
+   Python with NumPy and SciPy must be available to MATLAB; set
+   ``TRIDIMAP_PYTHON_EXECUTABLE`` to the Python executable if ``python`` is
+   not on PATH.
+
+RVE export uses the current clustering result and requires at least two
+regularly spaced positions along both map axes. Map pixel spacing and
+extrusion thickness use the selected TriDiMap length unit. Unassigned (zero or
+NaN) cluster labels are filled with the nearest assigned cluster in the map
+plane before meshing; the bundle records these locations in its CSV, voxel map
+and metadata. This avoids holes caused by missing measurements; it does not
+represent physical porosity. Positive cluster labels become voxel materials
+in one Z element layer.
+The map has no measured through-thickness structure, so multiple Z layers
+would duplicate 2D information without adding scientific evidence. The CDB
+assigns each cluster as an element material ID and
+``PHASE<n>`` component; assign the actual constitutive properties in the
+downstream solver. The Abaqus/CalculiX deck contains C3D8 elements and phase
+element sets; the Gmsh 2.2 file uses tagged hexahedra. These are mesh exports,
+not complete analysis inputs: add constitutive materials/sections and solver
+boundary conditions as needed. Mesh coordinates are local to the RVE origin,
+with units recorded in the package metadata. Clusters are statistical
+assignments, not validated physical phases. Review any interpolated input or
+cluster labels before using the RVE in simulation. Export is limited to one
+million voxels per bundle to avoid unbounded mesh and file sizes.
+
+Ni-SiC worked example
+---------------------
+
+The reproducible script ``python/example_rve_ni_sic.py`` loads the existing
+``data_indentation/MTS_example1_25x25.xls`` workbook, clusters its 25-by-25
+GPa maps into two statistical groups using K-means with H, E and KAMM, then
+exports a 50-by-50-by-2 µm RVE (one Z layer, matching the 2 µm in-plane
+spacing). The Z thickness is an extrusion assumption, not a measured sample
+thickness. Before computing KAMM and clustering, the script spatially
+interpolates the 15 non-numeric E/H measurements using linear interpolation
+with a nearest-neighbor fallback outside the measured convex hull. The RVE
+therefore contains all 625 map positions; the bundle records the interpolation
+count, method and positions in its metadata and interpolation mask. These
+data-driven groups are illustrative, not validated Ni and SiC phase
+identities.
+
+.. figure:: ./_pictures/ni_sic_rve_example.png
+   :width: 100%
+   :align: center
+
+   *Ni-SiC example: mechanical cluster map (left) and its complete, single-layer voxel RVE (right). The 15 invalid E/H measurements were spatially interpolated before clustering.*
+
+The generated mesh bundle can be
+:download:`downloaded here <_downloads/ni_sic_3d_rve.zip>`. Recreate the
+figure and bundle from the repository root with::
+
+    python -m pip install -r python/requirements.txt
+    python python/example_rve_ni_sic.py
 
 K-means uses bounded, deterministic multi-start Lloyd iterations and needs
 no Statistics Toolbox. SOM also uses base MATLAB. The new ML GMM uses

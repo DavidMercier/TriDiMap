@@ -141,7 +141,7 @@ if strcmp(get(h.binarization_GUI, 'String'), 'BINARIZATION')
             set(h.cb_plotSectMap_GUI, 'Enable', 'on');
         end
         mlControls = [h.pm_mlFeatures_GUI, h.pm_mlMethod_GUI, h.pm_mlOrder_GUI, ...
-            h.pm_mlView_GUI, h.pb_mlExport_GUI, h.pm_mlMetric_GUI];
+            h.pm_mlView_GUI, h.pb_mlExport_GUI, h.pb_mlExportRVE_GUI, h.pm_mlMetric_GUI];
         set(mlControls, 'Visible', 'off');
         set(h.pm_phaseDensity_GUI, 'Visible', 'on');
         if gui.config.plotClusters == 4
@@ -150,6 +150,7 @@ if strcmp(get(h.binarization_GUI, 'String'), 'BINARIZATION')
             set(h.pb_diffEHmapCluster_GUI, 'Visible', 'off');
             set([h.title_K_GMM_GUI, h.value_K_GMM_GUI], 'Visible', 'on');
             set(h.pb_mlExport_GUI, 'Enable', 'off');
+            set(h.pb_mlExportRVE_GUI, 'Enable', 'off');
             gui.config.mlFeatures = get(h.pm_mlFeatures_GUI, 'Value');
             gui.config.mlMethod = get(h.pm_mlMethod_GUI, 'Value');
             neighbourChoices = [5, 10, 20, 50];
@@ -175,6 +176,7 @@ if strcmp(get(h.binarization_GUI, 'String'), 'BINARIZATION')
             'Visible', 'off');
         set([h.pm_mlMetric_GUI, h.pm_mlOrder_GUI], 'Visible', 'on');
         set(h.pb_mlExport_GUI, 'Enable', 'off');
+        set(h.pb_mlExportRVE_GUI, 'Enable', 'off');
         gui.config.mlOrder = get(h.pm_mlOrder_GUI, 'Value');
         gui.config.mlMetric = get(h.pm_mlMetric_GUI, 'Value');
         gui.config.plotSectMap = 0;

@@ -29,6 +29,7 @@ With this Matlab toolbox, it is possible:
     * to recalculate hardness and reduced indentation modulus from load, depth and stiffness data using Oliver-Pharr or Loubet contact models;
     * to plot elastic modulus vs hardness values, define sectors and perform phase clustering;
     * to cluster phases using K-means or GMM with mechanical and optional KAMM features, and display phase and KAMM maps;
+    * to export clustered regular mechanical maps as extruded 3D RVE meshes (phase STL surfaces, ANSYS CDB, Abaqus/CalculiX INP and Gmsh MSH);
     * to embed standardized mechanical/KAMM features with ISOMAP before K-means clustering, and inspect or export the embedding;
     * to explore standardized mechanical/KAMM features with a self-organizing map, its U-matrix and K-means phase clusters;
     * to visualize joint 3D probability densities of phases in elastic-modulus/hardness space;

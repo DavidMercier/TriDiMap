@@ -290,5 +290,9 @@ if c.mlView ~= 4
 end
 if ~descriptorOnly
     set(gui.handles.pb_mlExport_GUI, 'Enable', 'on');
+    set(gui.handles.pb_mlExportRVE_GUI, 'Enable', 'off');
+    if raster && size(result.labels, 1) >= 2 && size(result.labels, 2) >= 2
+        set(gui.handles.pb_mlExportRVE_GUI, 'Enable', 'on');
+    end
 end
 end
