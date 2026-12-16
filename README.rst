@@ -99,6 +99,7 @@ Reference papers
 * `Mercier D. et al., "Mechanical properties mapping of cast bimetallic work roll shell material by nanoindentation" (2018). <https://doi.org/10.13140/RG.2.2.35449.16482/1>`_
 * `Huyghes P. et al., "On the Effect of Q&P Processing on the Stretch-flange-formability of 0.2C Ultra-high Strength Steel Sheets" (2018). <https://doi.org/10.2355/isijinternational.ISIJINT-2018-121>`_
 * `Kossman S. et al., "Mechanical characterization by multiscale instrumented indentation of highly heterogeneous materials for braking applications" (2018). <https://doi.org/10.1007/s10853-018-3158-7>`_
+* `Mercier D. and El Gharoussi Y., "Enhancing phase clustering in nanomechanical property maps of multiphase materials using Kernel-Averaged Mechanical Mismatch" (2026). <https://doi.org/10.1016/j.msea.2026.151351>`_
 
 Keywords
 ---------
