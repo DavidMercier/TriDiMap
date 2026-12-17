@@ -49,6 +49,27 @@ interpolated inputs and cluster assignments before simulation. Python with
 NumPy and SciPy must be available to MATLAB; set
 ``TRIDIMAP_PYTHON_EXECUTABLE`` if ``python`` is not on PATH.
 
+Example downstream use: composite homogenization
+------------------------------------------------
+
+One possible use is to take the exported mesh into a homogenization workflow,
+for example in Ansys Material Designer, to estimate effective mechanical
+properties of a composite microstructure. Assign physically justified
+constitutive properties to each cluster/phase in the downstream tool, prepare
+the user-defined RVE, and run its homogenization analysis. The cluster IDs in
+the TriDiMap export only identify regions; they do not supply material
+properties. In particular, do not treat indentation hardness and modulus
+alone as a complete constitutive model. The resulting effective properties
+depend on the phase properties, assigned geometry, and homogenization
+assumptions and boundary conditions.
+
+See the Ansys
+`User Defined RVE tutorial <https://ansyshelp.ansys.com/public/Views/Secured/corp/v251/en/acp_md/acp_md_user_def_rve_tutorial.html>`_
+for an example Material Designer workflow. TriDiMap's single-layer extrusion
+is a 2D map extended through an assumed thickness, not a measured 3D
+microstructure; assess whether this approximation is representative for the
+composite and property of interest before using its homogenized results.
+
 Ni-SiC worked example
 ---------------------
 
