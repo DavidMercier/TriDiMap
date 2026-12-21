@@ -1,4 +1,4 @@
-"""Export clustered mechanical maps as an extruded voxel RVE bundle."""
+"""Export clustered mechanical maps or tomography volumes as voxel RVE bundles."""
 
 from __future__ import annotations
 
@@ -93,9 +93,9 @@ def _write_exposed_face(stream, vertices) -> None:
     _write_triangle(stream, vertices[3], vertices[5], vertices[4])
 
 
-def _write_phase_stls(directory: Path, phase_map: np.ndarray, dx: float, dy: float,
-                      thickness: float, nz: int, phases: np.ndarray) -> None:
-    nx, ny = phase_map.shape
+def _write_phase_stls(directory: Path, volume: np.ndarray, dx: float, dy: float,
+                      thickness: float, phases: np.ndarray) -> None:
+    nx, ny, nz = volume.shape
     dz = thickness / nz
     streams = {}
     try:
@@ -109,38 +109,38 @@ def _write_phase_stls(directory: Path, phase_map: np.ndarray, dx: float, dy: flo
             x0, x1 = i * dx, (i + 1) * dx
             for j in range(ny):
                 y0, y1 = j * dy, (j + 1) * dy
-                phase = int(phase_map[i, j])
-                if phase == 0:
-                    continue
-                stream = streams[phase]
                 for k in range(nz):
+                    phase = int(volume[i, j, k])
+                    if phase == 0:
+                        continue
+                    stream = streams[phase]
                     z0, z1 = k * dz, (k + 1) * dz
-                    if i == 0 or phase_map[i - 1, j] != phase:
+                    if i == 0 or volume[i - 1, j, k] != phase:
                         _write_exposed_face(stream, (
                             (x0, y0, z0), (x0, y1, z0), (x0, y1, z1),
                             (x0, y0, z0), (x0, y1, z1), (x0, y0, z1),
                         ))
-                    if i == nx - 1 or phase_map[i + 1, j] != phase:
+                    if i == nx - 1 or volume[i + 1, j, k] != phase:
                         _write_exposed_face(stream, (
                             (x1, y0, z0), (x1, y0, z1), (x1, y1, z1),
                             (x1, y0, z0), (x1, y1, z1), (x1, y1, z0),
                         ))
-                    if j == 0 or phase_map[i, j - 1] != phase:
+                    if j == 0 or volume[i, j - 1, k] != phase:
                         _write_exposed_face(stream, (
                             (x0, y0, z0), (x0, y0, z1), (x1, y0, z1),
                             (x0, y0, z0), (x1, y0, z1), (x1, y0, z0),
                         ))
-                    if j == ny - 1 or phase_map[i, j + 1] != phase:
+                    if j == ny - 1 or volume[i, j + 1, k] != phase:
                         _write_exposed_face(stream, (
                             (x0, y1, z0), (x1, y1, z0), (x1, y1, z1),
                             (x0, y1, z0), (x1, y1, z1), (x0, y1, z1),
                         ))
-                    if k == 0:
+                    if k == 0 or volume[i, j, k - 1] != phase:
                         _write_exposed_face(stream, (
                             (x0, y0, z0), (x1, y0, z0), (x1, y1, z0),
                             (x0, y0, z0), (x1, y1, z0), (x0, y1, z0),
                         ))
-                    if k == nz - 1:
+                    if k == nz - 1 or volume[i, j, k + 1] != phase:
                         _write_exposed_face(stream, (
                             (x0, y0, z1), (x0, y1, z1), (x1, y1, z1),
                             (x0, y0, z1), (x1, y1, z1), (x1, y0, z1),
@@ -156,13 +156,13 @@ def _node_id(i: int, j: int, k: int, nx: int, ny: int) -> int:
     return (k * (ny + 1) + j) * (nx + 1) + i + 1
 
 
-def _iter_voxel_elements(phase_map: np.ndarray, nz: int):
-    nx, ny = phase_map.shape
+def _iter_voxel_elements(volume: np.ndarray):
+    nx, ny, nz = volume.shape
     element = 0
     for k in range(nz):
         for j in range(ny):
             for i in range(nx):
-                phase = int(phase_map[i, j])
+                phase = int(volume[i, j, k])
                 if phase == 0:
                     continue
                 element += 1
@@ -197,11 +197,11 @@ def _write_mesh_nodes(stream, nx: int, ny: int, nz: int,
         stream.write("$EndNodes\n")
 
 
-def _write_ansys_cdb(path: Path, phase_map: np.ndarray, dx: float, dy: float,
-                     thickness: float, nz: int) -> None:
-    nx, ny = phase_map.shape
+def _write_ansys_cdb(path: Path, volume: np.ndarray, dx: float, dy: float,
+                     thickness: float) -> None:
+    nx, ny, nz = volume.shape
     node_count = (nx + 1) * (ny + 1) * (nz + 1)
-    element_count = int(np.count_nonzero(phase_map) * nz)
+    element_count = int(np.count_nonzero(volume))
 
     with path.open("w", encoding="ascii", newline="\n") as stream:
         stream.write("/PREP7\nET,1,185\n")
@@ -220,29 +220,29 @@ def _write_ansys_cdb(path: Path, phase_map: np.ndarray, dx: float, dy: float,
         stream.write("N,\n")
         stream.write(f"EBLOCK,8,185,{element_count},{element_count}\n")
         stream.write("(1I9,1I9,1I9,1I9,8I9)\n")
-        for element, phase, nodes in _iter_voxel_elements(phase_map, nz):
+        for element, phase, nodes in _iter_voxel_elements(volume):
             stream.write(
                 f"{element:9d}{phase:9d}{1:9d}{0:9d}"
                 + "".join(f"{node:9d}" for node in nodes)
                 + "\n"
             )
         stream.write("E,\n")
-        for phase in np.unique(phase_map):
+        for phase in np.unique(volume):
             if phase > 0:
                 stream.write(f"ESEL,S,MAT,,{int(phase)}\nCM,PHASE{int(phase)},ELEM\n")
         stream.write("ALLSEL,ALL\nFINISH\n")
 
 
-def _write_abaqus_inp(path: Path, phase_map: np.ndarray, dx: float, dy: float,
-                      thickness: float, nz: int, phases: np.ndarray) -> None:
-    nx, ny = phase_map.shape
+def _write_abaqus_inp(path: Path, volume: np.ndarray, dx: float, dy: float,
+                      thickness: float, phases: np.ndarray) -> None:
+    nx, ny, nz = volume.shape
     element_sets = {int(phase): [] for phase in phases}
     with path.open("w", encoding="ascii", newline="\n") as stream:
         stream.write("*HEADING\nTriDiMap voxel RVE mesh\n")
         stream.write("** Coordinates use the length unit recorded in metadata.json.\n")
         _write_mesh_nodes(stream, nx, ny, nz, dx, dy, thickness, abaqus=True)
         stream.write("*ELEMENT, TYPE=C3D8\n")
-        for element, phase, nodes in _iter_voxel_elements(phase_map, nz):
+        for element, phase, nodes in _iter_voxel_elements(volume):
             stream.write(f"{element}, " + ", ".join(str(node) for node in nodes) + "\n")
             element_sets[phase].append(element)
         for phase, elements in element_sets.items():
@@ -251,10 +251,10 @@ def _write_abaqus_inp(path: Path, phase_map: np.ndarray, dx: float, dy: float,
                 stream.write(", ".join(str(element) for element in elements[start:start + 16]) + "\n")
 
 
-def _write_gmsh_msh(path: Path, phase_map: np.ndarray, dx: float, dy: float,
-                    thickness: float, nz: int, phases: np.ndarray) -> None:
-    nx, ny = phase_map.shape
-    element_count = int(np.count_nonzero(phase_map) * nz)
+def _write_gmsh_msh(path: Path, volume: np.ndarray, dx: float, dy: float,
+                    thickness: float, phases: np.ndarray) -> None:
+    nx, ny, nz = volume.shape
+    element_count = int(np.count_nonzero(volume))
     with path.open("w", encoding="ascii", newline="\n") as stream:
         stream.write(
             "$MeshFormat\n2.2 0 8\n$EndMeshFormat\n"
@@ -271,7 +271,7 @@ def _write_gmsh_msh(path: Path, phase_map: np.ndarray, dx: float, dy: float,
                     x = i * dx
                     stream.write(f"{_node_id(i, j, k, nx, ny)} {x:.12g} {y:.12g} {z:.12g}\n")
         stream.write(f"$EndNodes\n$Elements\n{element_count}\n")
-        for element, phase, nodes in _iter_voxel_elements(phase_map, nz):
+        for element, phase, nodes in _iter_voxel_elements(volume):
             stream.write(
                 f"{element} 5 2 {phase} 1 " + " ".join(str(node) for node in nodes) + "\n"
             )
@@ -346,13 +346,14 @@ def export_rve_bundle(
 
     with tempfile.TemporaryDirectory(prefix="tridimap_rve_") as temporary:
         directory = Path(temporary)
-        _write_phase_stls(directory, phase_map, dx, dy, float(thickness), int(nz), phases)
-        _write_ansys_cdb(directory / "rve.cdb", phase_map, dx, dy, float(thickness), int(nz))
+        volume = phase_map[:, :, None]
+        _write_phase_stls(directory, volume, dx, dy, float(thickness), phases)
+        _write_ansys_cdb(directory / "rve.cdb", volume, dx, dy, float(thickness))
         _write_abaqus_inp(
-            directory / "rve_abaqus.inp", phase_map, dx, dy, float(thickness), int(nz), phases
+            directory / "rve_abaqus.inp", volume, dx, dy, float(thickness), phases
         )
         _write_gmsh_msh(
-            directory / "rve_gmsh.msh", phase_map, dx, dy, float(thickness), int(nz), phases
+            directory / "rve_gmsh.msh", volume, dx, dy, float(thickness), phases
         )
         np.savez_compressed(
             directory / "rve_voxel_map.npz",
@@ -411,6 +412,120 @@ def export_rve_bundle(
         (directory / "metadata.json").write_text(
             json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
+        with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(directory.iterdir()):
+                archive.write(path, arcname=path.name)
+    return output_path
+
+
+def export_rve_volume(
+    x: np.ndarray,
+    y: np.ndarray,
+    z: np.ndarray,
+    labels: np.ndarray,
+    output_zip: str | Path,
+    *,
+    length_unit: str,
+    fill_unassigned: bool = False,
+    clustering_method: str = "unspecified",
+    feature_set: str = "unspecified",
+    input_source: str = "unspecified",
+) -> Path:
+    """Export a regular XYZ label volume using voxel-centre coordinate axes.
+
+    All axes must be increasing, uniform and expressed in the same length unit.
+    Labels must have shape (len(x), len(y), len(z)). Missing labels (0/NaN)
+    are rejected unless nearest-assigned filling is explicitly requested.
+    The source volume and fill mask are retained; phase IDs are never reordered.
+    """
+    axes = [np.asarray(axis, dtype=float) for axis in (x, y, z)]
+    for axis, name in zip(axes, ("X", "Y", "Z")):
+        if axis.ndim != 1 or not np.isfinite(axis).all():
+            raise ValueError(f"{name} must be a finite 1D voxel-centre axis.")
+    spacing = [_uniform_spacing(axis, name) for axis, name in zip(axes, ("X", "Y", "Z"))]
+    source = np.asarray(labels, dtype=float)
+    if source.shape != tuple(len(axis) for axis in axes):
+        raise ValueError("Labels must have shape (len(x), len(y), len(z)).")
+    if source.size > 1_000_000:
+        raise ValueError("The requested RVE exceeds the 1-million voxel export limit.")
+    finite = np.isfinite(source)
+    if (
+        np.isinf(source).any()
+        or np.any(source[finite] < 0)
+        or np.any(source[finite] != np.floor(source[finite]))
+        or np.any(source[finite] >= float(2**63))
+    ):
+        raise ValueError("Cluster labels must be nonnegative int64 integers or NaN.")
+    if not isinstance(fill_unassigned, (bool, np.bool_)):
+        raise ValueError("fill_unassigned must be boolean.")
+    if not isinstance(length_unit, str) or not length_unit.strip() or length_unit == "unspecified":
+        raise ValueError("An explicit common XYZ length_unit is required.")
+    volume = np.where(finite, source, 0).astype(np.int64)
+    missing = volume == 0
+    if missing.all():
+        raise ValueError("The phase volume has no assigned clusters to export.")
+    if missing.any():
+        if not fill_unassigned:
+            raise ValueError("Unassigned voxels require explicit fill_unassigned=True or a complete volume.")
+        nearest = distance_transform_edt(
+            missing, sampling=spacing, return_distances=False, return_indices=True
+        )
+        volume[missing] = volume[tuple(nearest[:, missing])]
+    phases = np.unique(volume)
+    nx, ny, nz = volume.shape
+    dx, dy, dz = spacing
+    thickness = nz * dz
+    edges = [np.arange(size + 1, dtype=float) * step
+             for size, step in zip(volume.shape, spacing)]
+    output_path = Path(output_zip)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="tridimap_rve_") as temporary:
+        directory = Path(temporary)
+        _write_phase_stls(directory, volume, dx, dy, thickness, phases)
+        _write_ansys_cdb(directory / "rve.cdb", volume, dx, dy, thickness)
+        _write_abaqus_inp(directory / "rve_abaqus.inp", volume, dx, dy, thickness, phases)
+        _write_gmsh_msh(directory / "rve_gmsh.msh", volume, dx, dy, thickness, phases)
+        np.savez_compressed(
+            directory / "rve_voxel_map.npz", labels=volume,
+            source_labels=source, label_interpolated=missing,
+            x_centers=axes[0], y_centers=axes[1], z_centers=axes[2],
+            x_edges=edges[0], y_edges=edges[1], z_edges=edges[2],
+        )
+        with (directory / "cluster_volume.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("X", "Y", "Z", "Cluster", "LabelInterpolated"))
+            for i, j, k in np.ndindex(volume.shape):
+                writer.writerow((
+                    *(f"{axes[d][index]:.17g}" for d, index in enumerate((i, j, k))),
+                    int(volume[i, j, k]), int(missing[i, j, k]),
+                ))
+        metadata = {
+            "format": "TriDiMap volumetric voxel RVE",
+            "length_unit": length_unit,
+            "grid_shape_xyz": [nx, ny, nz],
+            "voxel_array_axes": ["X", "Y", "Z"],
+            "voxel_spacing_xyz": spacing,
+            "rve_size_xyz": [size * step for size, step in zip(volume.shape, spacing)],
+            "source_xyz_first_center": [float(axis[0]) for axis in axes],
+            "source_xyz_first_edge": [float(axis[0] - step / 2) for axis, step in zip(axes, spacing)],
+            "cluster_ids": [int(phase) for phase in phases],
+            "interpolated_voxels": int(np.count_nonzero(missing)),
+            "label_interpolation_method": (
+                "nearest assigned cluster in physical XYZ" if missing.any() else "not needed"
+            ),
+            "clustering_method": clustering_method,
+            "feature_set": feature_set,
+            "input_source": input_source,
+            "mesh_coordinates": "Local origin at first voxel edge; units follow length_unit",
+            "mesh_formats": {
+                "rve.cdb": "ANSYS SOLID185; MAT IDs and PHASE<n> components identify clusters",
+                "rve_abaqus.inp": "Abaqus C3D8; PHASE<n> element sets identify clusters",
+                "rve_gmsh.msh": "Gmsh 2.2 hexahedra; PHASE_n physical groups identify clusters",
+            },
+            "analysis_setup": "Mesh only: supply constitutive properties, sections and boundary conditions.",
+            "interpretation": "Depth-resolved indentation responses are not a validated 3D microstructure.",
+        }
+        (directory / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(directory.iterdir()):
                 archive.write(path, arcname=path.name)

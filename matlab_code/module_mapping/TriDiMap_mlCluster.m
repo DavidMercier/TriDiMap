@@ -14,7 +14,10 @@ if ~gridAvailable && ismember(featureMode, [2, 4])
     error('TriDiMap:KAMMRequiresGrid', ...
         'Neighbourhood feature modes require a raster map; use H,E or mechanical ratios for irregular XY.');
 end
-validateattributes(E, {'numeric'}, {'real', 'nonempty', '2d'});
+validateattributes(E, {'numeric'}, {'real', 'nonempty'});
+if ndims(E) > 3
+    error('TriDiMap:MLInput', 'Clustering requires a 2D raster or 3D volume.');
+end
 validateattributes(H, {'numeric'}, {'real', 'size', size(E)});
 E = double(E);
 H = double(H);

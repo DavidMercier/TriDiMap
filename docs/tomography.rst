@@ -75,7 +75,12 @@ make the tomogram fully opaque (variable set to 1) or fully transparent (variabl
 The |matlab| function used to generate 3D or 4D maps is: `slice.m <https://fr.mathworks.com/help/matlab/ref/slice.html>`_
 
 ..  warning::
-    This is not a 3D reconstruction, so the slices do not need to be aligned, rotated, or distorted. Misalignment or local disorientation can occur only if the indentation direction is not perpendicular to the sample surface.
+    Rendering depth slices is not a 3D microstructure reconstruction. Slices
+    sampled from the same indentation curves normally share the same XY
+    positions. Independently acquired maps or serial sections must be
+    registered before treating their pixels as volumetric neighbours.
+    Indentation direction, contact detection and the sampled interaction
+    volume also affect the interpretation of depth.
 
 .. only:: html
 
@@ -105,6 +110,30 @@ cleaning step may fill missing pixels. Re-import the workbook to regenerate
 an older cached MAT file if its curves are in worksheet order.
 
 Example of a .mat file: `MTS_example1_25x25.xls_3DSlice.mat <https://github.com/DavidMercier/TriDiMap/blob/master/data_indentation/MTS_example1_25x25.xls_3DSlice.mat>`_
+
+From depth slices to 3D KAMM and RVE export
+---------------------------------------------
+
+The numerical workflow in :doc:`rve_3d` accepts co-located modulus and
+hardness stacks sampled on common XY positions and common increasing
+depths. It computes KAMM across both lateral and depth neighbours, fits one
+clustering model to all valid voxels, and exports phase labels that can
+vary with depth. This is separate from the existing GUI slice renderer
+and its single-property, potentially cleaned ``slice_data_mat`` array.
+Do not substitute that one array for both E and H.
+
+Prepare both property channels in GPa on the same aligned grid; convert
+indentation depths (often nm) and XY coordinates to a common length unit.
+The voxel exporter requires uniform spacing along each axis and does not
+silently resample nonuniform depths. Missing measurements remain unassigned
+during KAMM/clustering. Review them before explicitly requesting label
+filling at export.
+
+The result is a mesh of depth-resolved mechanical response clusters, not
+proof that each voxel is an isolated material point or that the volume is
+statistically representative. CSM interaction volumes overlap, and
+indentation size effects, substrate effects and depth-dependent contact
+area can also produce apparent gradients.
 
 Other 3D view
 -------------

@@ -240,6 +240,24 @@ neighbours plus the centre. Order 2 has up to eight plus the centre;
 it does **not** include the first shell. Boundaries and missing measurements
 reduce the denominator. An isolated valid centre has zero mismatch.
 
+The numerical Python and MATLAB functions also accept **3D E/H arrays**.
+The volumetric shell is
+``abs(delta_axis1) + abs(delta_axis2) + abs(delta_depth) = order``:
+order 1 has six possible neighbours, order 2 has 18, plus the centre.
+The formulas and missing-pair policy below are unchanged; population
+standard deviations are computed across the entire volume. A single-slice
+volume reduces to the 2D definition. Shells use grid indices, not physical
+distances, so differing lateral/depth spacing must be considered when
+interpreting the descriptors. See :doc:`rve_3d` for aligned tomography
+inputs, joint clustering and volumetric export. This numerical extension
+does not enable depth clustering in the existing MATLAB GUI.
+
+The :doc:`illustrated 3D guide <rve_3d>` includes reproducible neighbourhood
+diagrams, particle-RVE and depth-slice examples, and separate views and
+formulas for KAMM, KAEM, KAPM, KAMM_RATIO and KAMM_NORMPROD. Select
+``feature_set="all"`` in Python or feature mode 4 in MATLAB to fit all five
+alongside the four mechanical features in a volume.
+
 The implemented descriptors use the following definitions:
 
 * **KAMM** = mean over ``D_i`` of ``abs(E_i*H_i - E_j*H_j)`` (GPa squared).

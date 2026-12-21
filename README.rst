@@ -72,6 +72,21 @@ The Python tools are independent of the MATLAB GUI:
   because the summary has no XY metadata. See the
   `statistical analysis guide <docs/pdf_cdf.rst>`_ for conventions and
   limitations.
+* **3D KAMM and tomography RVE:** ``python/tridimap_ml.py`` also computes
+  volumetric descriptors and fits phase clusters jointly across aligned E/H
+  depth slices. ``python/rve_exporter.py`` exports depth-varying XYZ labels
+  as STL, CDB, INP and MSH meshes, separately from single-layer 2D extrusion.
+  Run ``python python/example_rve_tomography.py --unit um`` for a synthetic
+  example, or supply an aligned NPZ stack. See the
+  `3D workflow guide <docs/rve_3d.rst>`_ for axis/unit conventions,
+  missing-data policy and indentation-tomography limitations. MATLAB's
+  numerical KAMM/clustering functions also accept 3D arrays; the GUI is
+  unchanged.
+  Reproduce the documentation's neighbourhood diagrams, particle RVE,
+  depth slices, five-descriptor panels and scatter matrix with
+  ``python python/example_kamm_3d_figures.py``. The tomography example also
+  accepts ``--feature-set all`` to cluster with all nine mechanical/KAMM
+  features.
 
 MATLAB version and project history
 ----------------------------------

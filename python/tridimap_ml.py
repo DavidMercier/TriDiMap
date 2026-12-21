@@ -1,8 +1,9 @@
-"""Raster-map KAMM descriptors and standardized phase clustering, in GPa."""
+"""Raster/volume KAMM descriptors and standardized phase clustering, in GPa."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import product as cartesian_product
 import warnings
 
 import numpy as np
@@ -26,8 +27,8 @@ FEATURE_SETS = {
 def _maps(modulus: ArrayLike, hardness: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     e = np.asarray(modulus, dtype=float)
     h = np.asarray(hardness, dtype=float)
-    if e.ndim != 2 or e.size == 0 or e.shape != h.shape:
-        raise ValueError("E and H must be nonempty 2D arrays of the same shape, in GPa.")
+    if e.ndim not in (2, 3) or e.size == 0 or e.shape != h.shape:
+        raise ValueError("E and H must be nonempty 2D or 3D arrays of the same shape, in GPa.")
     return e, h
 
 
@@ -36,7 +37,9 @@ def kamm_maps(
 ) -> dict[str, NDArray[np.float64]]:
     """Five descriptors on the Manhattan shell r, plus the zero self-difference.
 
-    Shell 1 has four possible neighbours, shell 2 eight (not the inner shell).
+    In 2D, shells 1/2 have four/eight possible neighbours; in 3D, six/18.
+    Shell 2 excludes the inner shell. Volume axes may be Y,X,Z or X,Y,Z,
+    provided E and H use the same spatial ordering.
     Missing/nonpositive pairs remain NaN and are not neighbours. The denominator
     counts valid shell neighbours plus the centre, matching the supplied KAMM
     supplement. Ratio uses delta_E / (delta_H + 1e-6 GPa); normprod is signed
@@ -61,27 +64,27 @@ def kamm_maps(
     scale_h = max(float(np.std(h[valid], ddof=0)), 1e-12)
     totals = np.zeros((*e.shape, len(DESCRIPTORS)), dtype=float)
     count = valid.astype(float)
-    for di in range(-order, order + 1):
-        for dj in range(-order, order + 1):
-            if abs(di) + abs(dj) != order:
-                continue
-            r0, r1 = max(0, -di), min(e.shape[0], e.shape[0] - di)
-            c0, c1 = max(0, -dj), min(e.shape[1], e.shape[1] - dj)
-            if r0 >= r1 or c0 >= c1:
-                continue
-            current = np.s_[r0:r1, c0:c1]
-            other = np.s_[r0 + di:r1 + di, c0 + dj:c1 + dj]
-            pair = valid[current] & valid[other]
-            with np.errstate(divide="ignore", invalid="ignore"):
-                de = e[current] - e[other]
-                dh = h[current] - h[other]
-                differences = np.stack(
-                    (np.abs(product[current] - product[other]), np.abs(de), np.abs(dh),
-                     np.abs(de / (dh + 1e-6)), (de / scale_e) * (dh / scale_h)),
-                    axis=-1,
-                )
-            totals[current] += np.where(pair[..., None], differences, 0)
-            count[current] += pair
+    for offset in cartesian_product(range(-order, order + 1), repeat=e.ndim):
+        if sum(abs(delta) for delta in offset) != order:
+            continue
+        bounds = [(max(0, -delta), min(size, size - delta))
+                  for size, delta in zip(e.shape, offset)]
+        if any(start >= stop for start, stop in bounds):
+            continue
+        current = tuple(slice(start, stop) for start, stop in bounds)
+        other = tuple(slice(start + delta, stop + delta)
+                      for (start, stop), delta in zip(bounds, offset))
+        pair = valid[current] & valid[other]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            de = e[current] - e[other]
+            dh = h[current] - h[other]
+            differences = np.stack(
+                (np.abs(product[current] - product[other]), np.abs(de), np.abs(dh),
+                 np.abs(de / (dh + 1e-6)), (de / scale_e) * (dh / scale_h)),
+                axis=-1,
+            )
+        totals[current] += np.where(pair[..., None], differences, 0)
+        count[current] += pair
     with np.errstate(divide="ignore", invalid="ignore"):
         averages = totals / count[..., None]
     return {name: np.where(valid, averages[..., i], np.nan) for i, name in enumerate(DESCRIPTORS)}
@@ -111,13 +114,14 @@ def cluster_map(
     random_state: int = 0,
     n_neighbors: int = 10,
 ) -> ClusteringResult:
-    """Fit z-score features; return map-shaped, hardness-ordered labels 1..K.
+    """Fit z-score features; return map/volume-shaped hardness-ordered labels 1..K.
 
     Zero denotes an invalid/unassigned position, never a material phase.
     Nonfinite selected feature vectors are excluded, not mean-imputed.
     method="isomap" fits K-means on a two-dimensional ISOMAP embedding.
     n_neighbors applies only to ISOMAP, which requires a connected graph.
     Clusterings are statistical candidates, not physical phase identities.
+    A 3D input is fitted jointly across all depths, not independently per slice.
     """
     if feature_set not in FEATURE_SETS or method not in ("kmeans", "gmm", "isomap"):
         raise ValueError("Unknown feature_set or method.")

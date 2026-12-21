@@ -1,4 +1,4 @@
-3D RVE generation from clustered maps
+2D RVE: extrusion of clustered maps
 =====================================
 
 TriDiMap can export a clustered regular indentation map as a single-layer 3D
@@ -7,6 +7,11 @@ KAMM-specific feature: the selected clustering features can be H/E alone,
 KAMM-assisted, or another supported combination. The resulting cluster IDs
 define the voxel materials; they are statistical assignments and should not be
 treated as validated physical phases without independent interpretation.
+
+This chapter covers **2D-derived RVEs**, even though the mesh is 3D and the
+GUI button is named **Export 3D RVE**. For depth-varying labels from an
+aligned tomography stack rather than a single extruded map, see
+:doc:`tomography` and :doc:`rve_3d`.
 
 Workflow
 --------
