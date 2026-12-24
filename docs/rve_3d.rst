@@ -23,6 +23,12 @@ Input conventions
   X, Y and Z. Nonuniform depths are rejected; any deliberate resampling
   must be performed and documented upstream.
 
+Voxel spacing, measurement interaction volume and KAMM neighbourhood size
+are distinct. A 1-micrometre depth interval does not imply that indentation
+resolves an isolated 1-micrometre layer: contact and substrate effects may
+mix responses over a larger volume. Report measurement resolution separately
+from the grid spacing and selected shell.
+
 3D KAMM and joint clustering
 ----------------------------
 
@@ -46,6 +52,14 @@ These are grid-index shells, not physical-distance kernels. In particular,
 closely spaced CSM depths do not have the same physical separation as the
 usual lateral indentation spacing. No distance weighting or change in
 measurement resolution is implied.
+For a complete interior 3D shell, including the centre makes KAMM ``6/7``
+of the neighbour-only mean for order 1 and ``18/19`` for order 2. Boundaries
+and missing measurements change these factors. A valid centre with no valid
+shell neighbours has zero mismatch under this convention; this does not
+establish a homogeneous neighbourhood. A coverage indicator can distinguish
+these cases: ``(valid shell neighbours) / 6`` for order 1, or ``/ 18`` for
+order 2. Coverage is undefined for an invalid centre and is not included in
+the current clustering features.
 
 Five volumetric descriptors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -215,28 +229,39 @@ Add ``--feature-set all`` to cluster with all five volumetric descriptors
 and four mechanical features. ``--feature-set eh``, ``kamm`` (default)
 and ``mechanical`` expose the other existing feature groups.
 
-Illustrated synthetic tomography example
-----------------------------------------
+Illustrated synthetic volumetric-map example
+--------------------------------------------
 
 The following figures share one reproducible **24-by-24-by-16** synthetic
-volume (48-by-48-by-16 micrometres). Fifteen randomly placed physical
-spheres define a binary particle architecture. The E/H fields use diffuse
-interfaces, independent noise and an illustrative depth trend. These are
-chosen synthetic fields, **not an indentation forward model or measured
-tomography**. Spheres can overlap or intersect the volume boundary.
-Clustering is fitted jointly on H,E,KAMM; the other descriptors are
-displayed for comparison, not silently added to that fit.
+volume in (Y,X,Z) array order. Voxel centres are ``x,y = 1, 3, ..., 47``
+and ``z = 0.5, 1.5, ..., 15.5`` micrometres. The cell-edge extent is
+48-by-48-by-16 micrometres; the centre-to-centre span is 46-by-46-by-15.
+Fifteen seeded spheres define a nominal binary particle geometry. The E/H
+fields have diffuse interfaces, independent Gaussian perturbations and depth
+trends. They are **not an indentation forward model or a reconstruction
+from measured tomography**. Spheres can overlap or intersect the boundary.
+
+The generator applies ``scipy.ndimage.gaussian_filter`` to the binary mask
+with ``sigma=(0.55, 0.55, 1.1)`` voxels in (Y,X,Z) order,
+``mode="reflect"`` and ``truncate=4.0``. This corresponds to a 1.1-micrometre
+standard deviation in each physical direction, not a model of instrument
+resolution. Physical depth ``z`` is measured in micrometres from the first
+cell edge. The depth coefficients are 0.015 GPa per micrometre for H and
+0.2 GPa per micrometre for E. Base noise standard deviations are 0.10 GPa
+for H and 2 GPa for E; the benchmark scales both by the noise factor.
+The overview compares the nominal geometry, E/H baseline and E/H/KAMM
+clustering. Other descriptors are displayed, not added to that fit.
 
 .. figure:: _pictures/tomography_particle_rve.png
    :width: 100%
    :align: center
-   :alt: Blue synthetic spherical particles in a transparent orange matrix, beside a cutaway of mechanical phase clusters.
+   :alt: Nominal synthetic spheres beside E,H and E,H,KAMM cluster cutaways.
 
-   *Left: known synthetic particle architecture. Right: statistical
-   mechanical clusters with a quarter-volume cutaway for visibility.
-   The cutaway is only a rendering choice, not exported porosity.
-   Diffuse E/H interfaces mean cluster boundaries need not match the
-   binary particle architecture.*
+   *Left: nominal sphere geometry. Centre: E/H baseline. Right: E/H/KAMM
+   clustering. The cluster panels use the same standardization and
+   two-cluster K-means settings; quarter-volume cutaways are rendering
+   choices. The sphere mask is a synthetic comparison target, not a
+   measured phase map or proof of phase identity.*
 
 .. figure:: _pictures/tomography_mechanical_slices.png
    :width: 100%
@@ -277,6 +302,59 @@ Use ``--output-directory <folder>`` to write elsewhere, or ``--order 2``
 to illustrate exact order-2 volumetric descriptors. The particle geometry,
 noise and scatter sample use fixed seeds. The script reuses the numerical
 KAMM/clustering implementation and does not alter its descriptor formulas.
+
+Replicated synthetic benchmark
+------------------------------
+
+The comparison uses identical valid voxels, two-cluster K-means,
+per-volume standardization and random state. It compares E/H with exact
+KAMM shells 1 and 2, a normalized E/H distance on shell 1, and an
+unweighted 2-micrometre physical-ball mismatch. The physical ball has eight
+neighbours versus six for a complete order-1 shell, changing both geometry
+and count; it is not the TriDiMap index-shell descriptor. For the normalized
+comparator each contribution is
+:math:`\sqrt{((E_i-E_j)/s_E)^2+((H_i-H_j)/s_H)^2}`, where the scales are
+population standard deviations over the volume's valid E/H measurements.
+Both comparator averages include the zero self-difference in the denominator.
+
+Adjusted Rand index (ARI) and particle Dice are evaluated against the
+synthetic sphere mask, not experimental phase truth. The table shows
+mean and sample standard deviation over five paired seeds at noise scale 1:
+
+.. list-table:: High-contrast synthetic comparison
+   :header-rows: 1
+   :widths: 42 29 29
+
+   * - Features / local descriptor
+     - ARI (mean +/- SD)
+     - Particle Dice (mean +/- SD)
+   * - E, H baseline
+     - 0.9793 +/- 0.0047
+     - 0.9883 +/- 0.0028
+   * - E, H, KAMM exact shell 1
+     - 0.8370 +/- 0.0119
+     - 0.9096 +/- 0.0088
+   * - E, H, KAMM exact shell 2
+     - 0.8680 +/- 0.0083
+     - 0.9267 +/- 0.0057
+   * - E, H, normalized E/H distance, shell 1
+     - 0.8095 +/- 0.0146
+     - 0.8947 +/- 0.0106
+   * - E, H, KAMM in 2-micrometre physical ball
+     - 0.8302 +/- 0.0105
+     - 0.9060 +/- 0.0078
+
+For this high-contrast generator, the baseline has higher mean ARI and Dice
+than the augmented feature sets at each tested noise scale (0.5, 1 and 2).
+This does not establish general performance: the two properties depend on
+the same filtered mask and favour the baseline. Complete per-volume scores
+and software versions are available in
+:download:`kamm_3d_benchmark.csv <_downloads/kamm_3d_benchmark.csv>`.
+
+Run the benchmark and its focused tests from the repository root::
+
+    python python/benchmark_kamm_3d.py
+    python -m unittest discover -s python -p "test_benchmark_kamm_3d.py"
 
 Run Python regressions with
 ``python -m unittest discover -s python -p "test_*.py"``. MATLAB

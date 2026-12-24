@@ -11,6 +11,13 @@ nanomechanical property maps of multiphase materials using Kernel-Averaged
 Mechanical Mismatch*, Materials Science and Engineering: A **980**, 151351.
 `DOI: 10.1016/j.msea.2026.151351 <https://doi.org/10.1016/j.msea.2026.151351>`_.
 
+KAMM is a local mechanical-contrast indicator based on the scalar product
+:math:`E H`; it is not a conventional constitutive property or an independent
+measurement. Different E/H pairs can have the same product, and a large
+value can arise from a boundary, an intra-phase gradient, a defect or noise.
+Read it alongside E and H, and do not interpret a high or low value as a
+phase label without independent microstructural validation.
+
 MATLAB GUI
 ----------
 
@@ -274,6 +281,14 @@ supplement. Nonfinite ratio values can still occur near ``delta_H=-1e-6``;
 affected selected feature vectors are excluded explicitly rather than
 silently replaced. This differs from the supplement's mean-imputation
 policy and preserves missing measurements instead of fabricating features.
+
+KAMM uses the product ``E*H`` rather than a distance in the two-property
+space. A separate comparator is the mean normalized Euclidean E/H-neighbour
+distance, :math:`\langle\sqrt{(\Delta E/s_E)^2+(\Delta H/s_H)^2}\rangle`,
+with scales estimated on training data. This is not a built-in TriDiMap
+descriptor; compare it with E/H-only and KAMM using the same split, scaling
+and clustering settings. See :doc:`rve_3d` for a descriptive synthetic
+comparison.
 
 Grid indices, not Euclidean physical distances, define the shells. Anisotropic
 spacing is not distance-weighted. MATLAB uses the already spatially ordered
